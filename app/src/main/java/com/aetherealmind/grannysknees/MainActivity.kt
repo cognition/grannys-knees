@@ -9,6 +9,7 @@ import com.aetherealmind.grannysknees.data.FeelCalibrationStore
 import com.aetherealmind.grannysknees.data.ForecastCacheStore
 import com.aetherealmind.grannysknees.data.ForecastRepository
 import com.aetherealmind.grannysknees.data.LocalBarometerSensor
+import com.aetherealmind.grannysknees.data.LocalPressureBaselineStore
 import com.aetherealmind.grannysknees.data.LocalPressureStore
 import com.aetherealmind.grannysknees.data.SelectedCityStore
 import com.aetherealmind.grannysknees.data.SensitivityProfileStore
@@ -45,6 +46,9 @@ class MainActivity : ComponentActivity() {
             fetchStampStore = DailyFetchStampStore(stampFile),
             sensitivityStore = sensitivityStore,
             localPressureStore = localPressureStore,
+            localPressureBaselineStore = LocalPressureBaselineStore(
+                File(filesDir, "local-pressure-baseline.json"),
+            ),
             feelCalibrationStore = feelCalibrationStore,
         )
         setContent {

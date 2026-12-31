@@ -28,6 +28,32 @@ class ForecastRepositoryTest {
     private val missingBody: String = FixtureSupport.inputBody("missing-values")
 
     @Test
+    fun `a phone 100 m above the forecast does not move the personal score`() {
+        val now = Instant.ofEpochSecond(1_794_344_400L)
+        val sensitivity = SensitivityProfileStore(temporaryFolder.newFile("sensitivity.json"))
+        sensitivity.writeLocalPressureEnabled(true)
+        val readings = LocalPressureStore(temporaryFolder.newFile("pressure.json"))
+        val repo = ForecastRepository(
+            store = ForecastCacheStore(temporaryFolder.newFile("cache.json")),
+            transport = HttpTransport { nominalBody },
+            clock = Clock.fixed(now, ZoneOffset.UTC),
+            sensitivityStore = sensitivity,
+            localPressureStore = readings,
+            localPressureBaselineStore = LocalPressureBaselineStore(
+                temporaryFolder.newFile("baseline.json"),
+            ),
+        )
+        val withoutReading = (repo.loadToday() as TodayUiState.Available).personalScore
+
+        // Forecast is 1013.2 hPa; street level first, then about 100 m higher.
+        listOf(1013.2, 1001.2).forEach { phone ->
+            readings.write(LocalPressureReading(phone, now))
+            val shown = repo.presentFromCache(now) as TodayUiState.Available
+            assertEquals(withoutReading, shown.personalScore)
+        }
+    }
+
+    @Test
     fun `a saved city does not present another city's cached score`() {
         val now = Instant.ofEpochSecond(1_794_344_400L)
         val cache = ForecastCacheStore(temporaryFolder.newFile("toronto.json"))
