@@ -42,7 +42,11 @@ internal class GrannySaysCatalog(
     companion object {
         private const val INDEX_TO_BAND_OFFSET: Int = 5
         private val QUOTES_TEN_POINT_SCORE =
-            Regex("out of ten|up the scale|(standard|personalized) says", RegexOption.IGNORE_CASE)
+            Regex(
+                "out of ten|up the scale|(standard|personalized) says|knees are at ten|" +
+                    "^(three\\?|four is|five means|six asks)",
+                RegexOption.IGNORE_CASE,
+            )
 
         private const val MIN_SCORE: Int = 0
         private const val MAX_SCORE: Int = 10
