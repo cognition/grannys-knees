@@ -23,13 +23,13 @@ class FeelWeatherWindowTest {
     }
 
     @Test
-    fun `means available scores inside three-hour window`() {
+    fun `means available scores in the window on the rating scale`() {
         val centre = 1_800L
         val hours = listOf(
-            hour(epoch = centre - 4 * 3600, score = "9.0"), // outside
-            hour(epoch = centre - 3600, score = "4.0"),
-            hour(epoch = centre, score = "6.0"),
-            hour(epoch = centre + 3600, score = "8.0"),
+            hour(epoch = centre - 4 * 3600, score = "4.0"), // outside
+            hour(epoch = centre - 3600, score = "-1.0"),
+            hour(epoch = centre, score = "1.0"),
+            hour(epoch = centre + 3600, score = "3.0"),
         )
         val capture = FeelWeatherWindow.capture(
             hours = hours,
@@ -44,7 +44,7 @@ class FeelWeatherWindowTest {
         val hours = listOf(
             hour(
                 epoch = centre,
-                score = "5.5",
+                score = "0.5",
                 pressureTrend = BigDecimal("-4.50"),
                 humiditySlope = BigDecimal("2.00"),
                 temperatureSlope = BigDecimal("-1.50"),
@@ -61,7 +61,7 @@ class FeelWeatherWindowTest {
 
     private fun hour(
         epoch: Long,
-        score: String = "5.0",
+        score: String = "0.0",
         available: Boolean = true,
         pressureTrend: BigDecimal = BigDecimal("-2.00"),
         humiditySlope: BigDecimal = BigDecimal("3.00"),

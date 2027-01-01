@@ -90,8 +90,8 @@ class ForecastRepositoryTest {
         val available = state as TodayUiState.Available
         assertEquals(ForecastFreshness.Fresh, available.freshness)
         assertEquals("Toronto, ON", available.location)
-        assertTrue(available.score.compareTo(java.math.BigDecimal.ZERO) >= 0)
-        assertTrue(available.score.compareTo(java.math.BigDecimal.TEN) <= 0)
+        assertTrue(available.score.compareTo(java.math.BigDecimal("-5")) >= 0)
+        assertTrue(available.score.compareTo(java.math.BigDecimal("5")) <= 0)
     }
 
     @Test
@@ -200,9 +200,9 @@ class ForecastRepositoryTest {
         assertTrue("expected Available, got $state", state is TodayUiState.Available)
         val availableScore = (state as TodayUiState.Available).score
         assertTrue(
-            "score should be on the 0–10 display scale",
-            availableScore.compareTo(java.math.BigDecimal.ZERO) >= 0 &&
-                availableScore.compareTo(java.math.BigDecimal.TEN) <= 0,
+            "score should be on the −5..+5 display scale",
+            availableScore.compareTo(java.math.BigDecimal("-5")) >= 0 &&
+                availableScore.compareTo(java.math.BigDecimal("5")) <= 0,
         )
         assertEquals(afterHttp, clock.instant())
     }
@@ -260,20 +260,20 @@ class ForecastRepositoryTest {
 
         val first = repo.presentFromCache()
         assertTrue(first is TodayUiState.Available)
-        assertTrue((first as TodayUiState.Available).score.compareTo(java.math.BigDecimal.ZERO) >= 0)
-        assertTrue(first.score.compareTo(java.math.BigDecimal.TEN) <= 0)
+        assertTrue((first as TodayUiState.Available).score.compareTo(java.math.BigDecimal("-5")) >= 0)
+        assertTrue(first.score.compareTo(java.math.BigDecimal("5")) <= 0)
 
         clock.instant = atSeventeen
         val second = repo.presentFromCache()
         assertTrue(second is TodayUiState.Available)
-        assertTrue((second as TodayUiState.Available).score.compareTo(java.math.BigDecimal.ZERO) >= 0)
-        assertTrue(second.score.compareTo(java.math.BigDecimal.TEN) <= 0)
+        assertTrue((second as TodayUiState.Available).score.compareTo(java.math.BigDecimal("-5")) >= 0)
+        assertTrue(second.score.compareTo(java.math.BigDecimal("5")) <= 0)
 
         clock.instant = Instant.ofEpochSecond(1_794_351_600L) // 18:00 local
         val third = repo.presentFromCache()
         assertTrue(third is TodayUiState.Available)
-        assertTrue((third as TodayUiState.Available).score.compareTo(java.math.BigDecimal.ZERO) >= 0)
-        assertTrue(third.score.compareTo(java.math.BigDecimal.TEN) <= 0)
+        assertTrue((third as TodayUiState.Available).score.compareTo(java.math.BigDecimal("-5")) >= 0)
+        assertTrue(third.score.compareTo(java.math.BigDecimal("5")) <= 0)
     }
 
     @Test

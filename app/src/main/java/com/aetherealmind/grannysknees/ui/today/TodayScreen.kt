@@ -71,7 +71,8 @@ import com.aetherealmind.grannysknees.ui.outlook.OutlookUiState
 import com.aetherealmind.grannysknees.ui.outlook.SampleOutlookStates
 import com.aetherealmind.grannysknees.ui.theme.BrandHeading
 import com.aetherealmind.grannysknees.ui.theme.GrannysKneesTheme
-import com.aetherealmind.grannysknees.ui.theme.personalIndexColour
+import com.aetherealmind.grannysknees.ui.theme.indexColours
+import com.aetherealmind.grannysknees.ui.theme.indexScoreColour
 import java.math.RoundingMode
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -482,7 +483,7 @@ private fun LandscapeIndexInline(state: TodayUiState.Available) {
         Text(
             text = scoreLabel,
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = indexScoreColour(state.score),
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false,
@@ -491,7 +492,7 @@ private fun LandscapeIndexInline(state: TodayUiState.Available) {
             Text(
                 text = "($personalLabel)",
                 style = MaterialTheme.typography.titleMedium,
-                color = personalIndexColour(),
+                color = indexScoreColour(state.personalScore ?: state.score, personal = true),
                 maxLines = 1,
                 softWrap = false,
             )
@@ -707,7 +708,7 @@ private fun IndexCard(
             Text(
                 text = scoreLabel,
                 style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = indexScoreColour(state.score),
                 maxLines = 1,
                 softWrap = false,
             )
@@ -715,7 +716,7 @@ private fun IndexCard(
                 Text(
                     text = "($personalLabel)",
                     style = MaterialTheme.typography.titleLarge,
-                    color = personalIndexColour(),
+                    color = indexScoreColour(state.personalScore ?: state.score, personal = true),
                     maxLines = 1,
                     softWrap = false,
                 )
@@ -830,16 +831,13 @@ private fun loadGrannySaysPicker(assets: android.content.res.AssetManager): Gran
 
 @Composable
 private fun BandPill(band: TodayScoreBand, label: String) {
+    val colours = indexColours()
     val (container, onContainer) = when (band) {
+        TodayScoreBand.Easing -> colours.relief to colours.onRelief
+        TodayScoreBand.Steady -> colours.steady to MaterialTheme.colorScheme.onSurface
+        TodayScoreBand.Noticeable -> colours.provocationWell to colours.provocation
         TodayScoreBand.Rough, TodayScoreBand.Stormy ->
-            MaterialTheme.colorScheme.secondaryContainer to
-                MaterialTheme.colorScheme.onSecondaryContainer
-        TodayScoreBand.Noticeable ->
-            MaterialTheme.colorScheme.tertiaryContainer to
-                MaterialTheme.colorScheme.onTertiaryContainer
-        TodayScoreBand.Calm, TodayScoreBand.Mild ->
-            MaterialTheme.colorScheme.primaryContainer to
-                MaterialTheme.colorScheme.onPrimaryContainer
+            colours.provocation to colours.onProvocation
     }
     Surface(
         shape = MaterialTheme.shapes.small,
@@ -961,8 +959,8 @@ private fun OfflineNotice(
 @Composable
 private fun bandLabel(band: TodayScoreBand): String = stringResource(
     when (band) {
-        TodayScoreBand.Calm -> R.string.today_band_calm
-        TodayScoreBand.Mild -> R.string.today_band_mild
+        TodayScoreBand.Easing -> R.string.today_band_easing
+        TodayScoreBand.Steady -> R.string.today_band_steady
         TodayScoreBand.Noticeable -> R.string.today_band_noticeable
         TodayScoreBand.Rough -> R.string.today_band_rough
         TodayScoreBand.Stormy -> R.string.today_band_stormy
@@ -972,8 +970,8 @@ private fun bandLabel(band: TodayScoreBand): String = stringResource(
 @Composable
 private fun bandCaption(band: TodayScoreBand): String = stringResource(
     when (band) {
-        TodayScoreBand.Calm -> R.string.today_caption_calm
-        TodayScoreBand.Mild -> R.string.today_caption_mild
+        TodayScoreBand.Easing -> R.string.today_caption_easing
+        TodayScoreBand.Steady -> R.string.today_caption_steady
         TodayScoreBand.Noticeable -> R.string.today_caption_noticeable
         TodayScoreBand.Rough -> R.string.today_caption_rough
         TodayScoreBand.Stormy -> R.string.today_caption_stormy

@@ -39,21 +39,21 @@ dP12 = pressure13[12] − pressure13[0]
 The unclamped score is:
 
 ```text
-S = 5.5254
-    − 0.0506 · dP12
-    + 0.50  · max(0, −mT)      # cooling
-    + 0.125 · max(0,  mT)      # warming (weaker than cooling)
-    + 0.25  · mH
-    + clamp(0.25 · g, −1, +1)
+partials = − 0.0506 · dP12
+           + 0.50  · max(0, −mT)      # cooling
+           − 0.25  · max(0,  mT)      # warming (relief, half as strong as cooling)
+           + 0.25  · mH
+           + clamp(0.25 · g, −1, +1)
+S = 1.5 · partials
 ```
 
 ```text
-index = clamp(S, 1, 10)
+index = clamp(S, −5, 5)
 ```
 
-Steady weather sits near 5.5. Cooling and rising humidity push the index up. Rising pressure tends to pull it down. The result is rounded half-up to one decimal place for charts and daily ranges, and to a whole number for the large Today display.
+Steady weather is 0. Falling pressure, cooling, rising humidity and a growing feels-like gap push the index toward +5. Rising pressure, warming, drying and a shrinking gap pull it toward −5. The 1.5 “reach” spreads changing weather over more of the scale without altering how the factors compare. The result is rounded half-up to one decimal place for display, and to a whole number to pick the band.
 
-The current implementation uses `slope-index/1.0.0` and `index-slope-v1`. Reference maths live in `scripts/slope_index.py` and `docs/contracts/slope-index.md`.
+The current implementation uses `slope-index/2.0.0` and `index-slope-v2`. Reference maths live in `scripts/slope_index.py` and `docs/contracts/slope-index.md`.
 
 ## Missing or invalid data
 
@@ -69,8 +69,8 @@ A day is marked complete when at least 18 hours are available. Fewer available h
 
 ## Personal score
 
-Personal applies influence multipliers to the pressure, humidity, and cool/warm temperature *terms* before they are summed. Influence means how much that weather factor affects the person — not “high versus low” pressure or “hot versus cold”. Higher influence amplifies contributions that raise discomfort and dampens relief from that factor. The default multipliers of 1 leave Weather and Personal identical. Non-baseline multipliers stamp `index-slope-v1-personal`.
+Personal applies influence multipliers to the pressure, humidity, and cool/warm temperature *terms* before they are summed. Influence means how much that weather factor affects the person — not “high versus low” pressure or “hot versus cold”. Higher influence amplifies that factor in both directions, provocative and relief. The default multipliers of 1 leave Weather and Personal identical. Non-baseline multipliers stamp `index-slope-v2-personal`.
 
 ## Feel calibration
 
-When Feel tuning is enabled and enough spaced check-ins exist, Feel ratings can gently adjust those influence levels. Feel ratings stay separate from the weather number itself.
+When Feel tuning is enabled and enough spaced check-ins exist, Feel ratings can gently adjust those influence levels. For that comparison only, 5 is added to the index to put it on the 0–10 rating scale. Feel ratings stay separate from the weather number itself.

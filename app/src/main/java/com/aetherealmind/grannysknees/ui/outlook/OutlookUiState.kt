@@ -80,7 +80,7 @@ internal data class CurvePoint(
     /** Local wall time, e.g. `16:00`, with the offset appended on a repeated hour. */
     val timeLabel: String,
     val utcOffsetSeconds: Int,
-    /** Hourly `indexScore` (1 dp, 0–10). */
+    /** Hourly `indexScore` (1 dp, −5..+5). */
     val score: BigDecimal,
 )
 

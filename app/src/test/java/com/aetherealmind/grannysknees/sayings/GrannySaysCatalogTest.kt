@@ -67,6 +67,21 @@ class GrannySaysCatalogTest {
     }
 
     @Test
+    fun `every index has sayings and none quote a ten-point score`() {
+        (-5..5).forEach { index ->
+            val sayings = catalog.sayingsForIndex(index)
+            assertTrue("index $index", sayings.size >= 50)
+            assertTrue(
+                "index $index",
+                sayings.none { saying ->
+                    saying.text.contains("out of ten", ignoreCase = true) ||
+                        saying.expectedPersonalScore != null
+                },
+            )
+        }
+    }
+
+    @Test
     fun `winter wording is tagged as seasonal`() {
         assertTrue(
             catalog.sayingsForScore(6).any {

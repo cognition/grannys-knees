@@ -22,7 +22,7 @@ internal object SampleTodayStates {
     val fresh: TodayUiState.Available = TodayUiState.Available(
         location = "Toronto, ON",
         lastUpdatedLabel = "today at 8:45 AM",
-        score = BigDecimal("7.0"),
+        score = BigDecimal("3.0"),
         freshness = ForecastFreshness.Fresh,
     )
 
@@ -30,7 +30,7 @@ internal object SampleTodayStates {
     val stale: TodayUiState.Available = TodayUiState.Available(
         location = "Toronto, ON",
         lastUpdatedLabel = "today at 5:10 AM",
-        score = BigDecimal("4.0"),
+        score = BigDecimal("-2.0"),
         freshness = ForecastFreshness.Stale,
     )
 

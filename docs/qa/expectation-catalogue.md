@@ -32,7 +32,7 @@ Source of truth for test IDs. Spec:
 | --- | --- | --- | --- |
 | DE-01 | Lake teal light / soft navy dark; no cream paper; no purple | L1, L4 | Active |
 | DE-02 | Friendly sans; large index; readable body | L4 | Active |
-| DE-03 | Soft radii; Rough = coral secondary only | L4 | Active |
+| DE-03 | Soft radii; index colours are two-sided: teal below 0, slate at 0, rust above 0 (Personal: blue below, amber above) | L4 | Active |
 | DE-04 | Primary CTAs / selected nav teal; asides muted | L4 | Active |
 | DE-05 | Dark + large type keeps score + curve readable | L3, L4 | Active |
 

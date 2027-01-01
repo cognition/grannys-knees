@@ -8,18 +8,19 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Config:
-    baseline: float = 5.5254          # RC1 zero-change score
+    baseline: float = 0.0             # steady weather
+    reach: float = 1.5                # gain on the summed partial terms
     pressure_w: float = 9 / 177.8     # 0.0506 per hPa of 12 h net change
     cool_w: float = 0.50              # per degC/h of cooling
-    warm_w: float = 0.125             # per degC/h of warming
+    warm_w: float = 0.25              # relief per degC/h of warming
     humid_w: float = 0.25             # per percentage point/h
     gap_w: float = 0.25               # per degC/h of feels-like gap growth
     gap_clamp: float = 1.0            # gap term limited to +/- this
     deadband_t: float = 0.0           # |slope| below this treated as 0 (degC/h)
     deadband_h: float = 0.0           # same for humidity (pp/h)
     deadband_g: float = 0.0           # same for gap slope (degC/h)
-    lo: float = 1.0
-    hi: float = 10.0
+    lo: float = -5.0
+    hi: float = 5.0
 
 
 def clamp(x, lo, hi):
@@ -46,13 +47,12 @@ def score(temp4, hum4, feels4, pressure13, cfg=Config()):
     g = dead(slope4(gap), cfg.deadband_g)
     dp12 = pressure13[-1] - pressure13[0]
 
-    s = cfg.baseline
-    s -= cfg.pressure_w * dp12
+    s = -cfg.pressure_w * dp12
     s += cfg.cool_w * max(0.0, -m_t)
-    s += cfg.warm_w * max(0.0, m_t)
+    s -= cfg.warm_w * max(0.0, m_t)
     s += cfg.humid_w * m_h
     s += clamp(cfg.gap_w * g, -cfg.gap_clamp, cfg.gap_clamp)
-    return clamp(s, cfg.lo, cfg.hi)
+    return clamp(cfg.baseline + cfg.reach * s, cfg.lo, cfg.hi)
 
 
 def accel(slope_now, slope_1h_ago):
@@ -64,22 +64,22 @@ if __name__ == "__main__":
     flat_p = [1013.0] * 13
     steady = [20, 20, 20, 20]
     # 1 steady
-    assert round(score(steady, [50] * 4, steady, flat_p), 2) == 5.53
+    assert score(steady, [50] * 4, steady, flat_p) == 0
     # 2 cooling 2 C/h, humidity +3 pp/h
     t = [26, 24, 22, 20]
     h = [41, 44, 47, 50]
-    assert round(score(t, h, t, flat_p), 2) == 7.28
+    assert abs(score(t, h, t, flat_p) - 2.625) < 1e-9
     # 3 warming 2 C/h, humidity -3 pp/h
     t = [14, 16, 18, 20]
     h = [59, 56, 53, 50]
-    assert round(score(t, h, t, flat_p), 2) == 5.03
+    assert abs(score(t, h, t, flat_p) + 1.875) < 1e-9
     # 4 furnace stops: air flat, feels-like falling so gap grows 1.5 C/h
     t = [20, 20, 20, 20]
     gap = [0, 1.5, 3.0, 4.5]
     f = [20 - g for g in gap]
     assert abs(slope4(gap) - 1.5) < 1e-9
-    assert round(score(t, [50] * 4, f, flat_p), 2) == 5.90
-    # pressure: +10 hPa over 12 h lowers score by 0.506
+    assert abs(score(t, [50] * 4, f, flat_p) - 0.5625) < 1e-9
+    # pressure: +10 hPa over 12 h lowers score by 0.759
     p = [1013 + i * 10 / 12 for i in range(13)]
-    assert round(score(steady, [50] * 4, steady, p), 3) == round(5.5254 - 0.506, 3)
+    assert round(score(steady, [50] * 4, steady, p), 3) == -0.759
     print("ok", round(score(steady, [50] * 4, steady, p), 3))

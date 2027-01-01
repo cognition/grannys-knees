@@ -22,7 +22,7 @@ cache.
 | ACC-10 | Export / reset | Share sheet JSON; reset clears journal | Phone |
 | ACC-11 | About / privacy | Experimental + not medical advice visible | Phone |
 | ACC-12 | Dark theme + font scale 1.3 | Score + curve readable | Phone |
-| ACC-13 | Lake teal visual | Light teal / soft navy; Rough coral only; no cream/purple | Phone |
+| ACC-13 | Lake teal visual | Light teal / soft navy; index teal below 0, rust above 0 (Personal blue/amber); no cream/purple | Phone |
 | ACC-14 | TalkBack | Core Today + journal actions announced | Phone |
 | ACC-15 | Physical handset smoke | Install, fetch, journal once | Phone |
 | ACC-W01 | Widget place / resize / reboot | Matches phone ranges; survives reboot | Widget deferred |
@@ -30,7 +30,7 @@ cache.
 
 ## Allowed Today band labels
 
-`Calm`, `Mild`, `Noticeable`, `Rough`, `Stormy` — use for live assertions instead
+`Easing`, `Steady`, `Noticeable`, `Rough`, `Stormy` — use for live assertions instead
 of numeric scores.
 
 ## Evidence

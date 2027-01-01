@@ -29,7 +29,7 @@ class TodayHonestyInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithText("7.0", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("+3.0", substring = true).assertIsDisplayed()
         composeRule.onAllNodesWithText("Stale", substring = true).assertCountEquals(0)
     }
 
@@ -41,7 +41,7 @@ class TodayHonestyInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithText("4.0", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("\u22122.0", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Stale", substring = true).assertIsDisplayed()
     }
 

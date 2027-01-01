@@ -40,15 +40,20 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.aetherealmind.grannysknees.R
 import com.aetherealmind.grannysknees.index.DailyStatus
 import com.aetherealmind.grannysknees.ui.theme.GrannysKneesTheme
-import com.aetherealmind.grannysknees.ui.theme.LocalUseDarkTheme
-import com.aetherealmind.grannysknees.ui.theme.personalIndexColour
+import com.aetherealmind.grannysknees.ui.theme.IndexColours
+import com.aetherealmind.grannysknees.ui.theme.indexColours
+import com.aetherealmind.grannysknees.ui.theme.indexScoreColour
 import com.aetherealmind.grannysknees.ui.today.TodayScoreBand
 
 import java.math.BigDecimal
@@ -65,8 +70,12 @@ import kotlin.math.roundToInt
 private val MIN_CHART_HEIGHT = 56.dp
 private val MIN_RIBBON_HEIGHT = 52.dp
 private val LINE_WIDTH = 2.dp
+private val PERSONAL_LINE_WIDTH = 2.5.dp
 private val POINT_RADIUS = 3.dp
 private val GRID_WIDTH = 1.dp
+/** Steady weather (score 0): stronger than the edges so each side reads at a glance. */
+private val ZERO_LINE_WIDTH = 1.5.dp
+private const val ZERO_LINE_ALPHA = 0.6f
 /** Solo Standard bar when Personal calibration is off. */
 private val RIBBON_WIDTH = 16.dp
 /** Paired Standard (left) + Personal (right) bars inside one day column. */
@@ -76,41 +85,23 @@ private val RIBBON_PAIR_GAP = 3.dp
 private val TIME_GUTTER_WIDTH = 34.dp
 /** Matches [DayRibbon] vertical inset so ticks sit on the bar, not the scores. */
 private val RIBBON_VERTICAL_INSET = 4.dp
-private val GRID_SCORES = listOf(0f, 5f, 10f)
+private val EDGE_GRID_SCORES = listOf(-5f, 5f)
 private const val NOW_DASH_PX = 8f
 private const val PERSONAL_DASH_PX = 10f
 private const val PERSONAL_GAP_PX = 6f
 private const val PARTIAL_RIBBON_ALPHA = 0.50f
-private const val RIBBON_FILL_ALPHA = 0.62f
 private const val RIBBON_STROKE_ALPHA = 0.92f
 
-private const val FLAT_SCORE_EPSILON = 0.05f
 private const val RIBBON_SAMPLE_COUNT = 96
 private const val RIBBON_BLUR_PASSES = 3
 private const val RIBBON_STROKE_WIDTH_DP = 1f
 private val RIBBON_CORNER_RADIUS = 3.dp
-/**
- * Personal (adjusted) ribbon: lightest at the day's low, deeper red at high.
- * Dark theme keeps a soft coral stroke so the bar edge stays readable on navy.
- */
-private val PersonalRibbonLowLight = Color(0xFFF3D9D2)
-private val PersonalRibbonHighLight = Color(0xFFB33A2B)
-private val PersonalRibbonLowDark = Color(0xFFE8B4A8)
-private val PersonalRibbonHighDark = Color(0xFF8F241C)
-private val PersonalRibbonStrokeDark = Color(0xFFFFA89A)
-
-/** Standard ribbon: lightest at low, deeper teal at high. */
-private val StandardRibbonLowLight = Color(0xFFD5EEF1)
-private val StandardRibbonHighLight = Color(0xFF0E7C86)
-private val StandardRibbonLowDark = Color(0xFF3D6A78)
-private val StandardRibbonHighDark = Color(0xFF5FCFD8)
-private val StandardRibbonStrokeDark = Color(0xFF7FE0E8)
-
-/** Which series a five-day ribbon represents. */
-private enum class RibbonSeries {
-    Standard,
-    Personal,
-}
+/** Distance from zero at which a ribbon reaches full colour; most hours sit inside it. */
+private const val RIBBON_FULL_COLOUR_SCORE = 3f
+/** Tint between the Standard curve and the zero line. */
+private const val CURVE_FILL_ALPHA = 0.22f
+/** Tint between the Personal and Standard curves: what calibration changes. */
+private const val PERSONAL_FILL_ALPHA = 0.38f
 
 /** 6am, 12pm, 6pm as fractions of the local day. */
 private val TIME_TICK_FRACTIONS = listOf(6f / 24f, 12f / 24f, 18f / 24f)
@@ -130,6 +121,7 @@ private const val FIVE_DAY_WEIGHT = 1.1f
 private val OUTLOOK_CARD_GAP = 6.dp
 /** Slim bottom air so leftover height goes into the charts, not empty navy. */
 private val OUTLOOK_BOTTOM_AIR = 6.dp
+private val MIN_SCORE = TodayScoreBand.MIN_SCORE.toFloat()
 private val MAX_SCORE = TodayScoreBand.MAX_SCORE.toFloat()
 private val WEEKDAY_FORMATTER: DateTimeFormatter =
     DateTimeFormatter.ofPattern("EEE", Locale.CANADA)
@@ -196,7 +188,7 @@ private fun TodayCurveCard(
 ) {
     val points = curve.points
     val hasGaps = points.isNotEmpty() && points.size < curve.hoursInDay
-    val plotWell = MaterialTheme.colorScheme.primaryContainer
+    val plotWell = MaterialTheme.colorScheme.surfaceContainerLowest
     val plotOutline = MaterialTheme.colorScheme.outlineVariant
     Card(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -214,9 +206,9 @@ private fun TodayCurveCard(
                     Text(
                         text = stringResource(
                             R.string.outlook_today_range,
-                            range.low.toPlainString(),
+                            formatDisplayScore(range.low),
                             range.lowTimeLabel,
-                            range.high.toPlainString(),
+                            formatDisplayScore(range.high),
                             range.highTimeLabel,
                         ),
                         style = MaterialTheme.typography.labelSmall,
@@ -284,9 +276,9 @@ private fun chartDescription(curve: DayCurve): String {
             R.string.outlook_chart_range_content_description,
             curve.points.size,
             curve.hoursInDay,
-            range.low.toPlainString(),
+            formatDisplayScore(range.low),
             range.lowTimeLabel,
-            range.high.toPlainString(),
+            formatDisplayScore(range.high),
             range.highTimeLabel,
         )
     }
@@ -298,28 +290,27 @@ private fun chartDescription(curve: DayCurve): String {
  */
 @Composable
 private fun CurveLegend() {
-    val weatherColour = MaterialTheme.colorScheme.primary
-    val personalColour = personalIndexColour()
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LegendSwatch(
-            colour = weatherColour,
+            colours = indexColours(),
             label = stringResource(R.string.outlook_legend_weather),
         )
         LegendSwatch(
-            colour = personalColour,
+            colours = indexColours(personal = true),
             label = stringResource(R.string.outlook_legend_yours),
             dashed = true,
         )
     }
 }
 
+/** Line sample showing both of a series' colours. */
 @Composable
 private fun LegendSwatch(
-    colour: Color,
+    colours: IndexColours,
     label: String,
     dashed: Boolean = false,
 ) {
@@ -327,9 +318,12 @@ private fun LegendSwatch(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(modifier = Modifier.size(width = 18.dp, height = 3.dp)) {
+        Canvas(modifier = Modifier.size(width = 24.dp, height = 3.dp)) {
             drawLine(
-                color = colour,
+                brush = Brush.horizontalGradient(
+                    0.5f to colours.relief,
+                    0.5f to colours.provocationMark,
+                ),
                 start = Offset(0f, size.height / 2f),
                 end = Offset(size.width, size.height / 2f),
                 strokeWidth = size.height,
@@ -355,10 +349,11 @@ private fun IndexCurve(
     description: String,
     modifier: Modifier = Modifier,
 ) {
-    val lineColour = MaterialTheme.colorScheme.primary
-    val personalColour = personalIndexColour()
+    val colours = indexColours()
+    val personalColours = indexColours(personal = true)
     val gridColour = MaterialTheme.colorScheme.outlineVariant
-    val nowColour = MaterialTheme.colorScheme.secondary
+    val zeroColour = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = ZERO_LINE_ALPHA)
+    val nowColour = MaterialTheme.colorScheme.onSurface
     Canvas(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
     ) {
@@ -366,13 +361,16 @@ private fun IndexCurve(
         val plotTop = radius
         val plotBottom = size.height - radius
         fun xOf(epoch: Long): Float = curve.fractionOf(epoch) * size.width
-        fun yOf(score: Float): Float = plotBottom - (score / MAX_SCORE) * (plotBottom - plotTop)
+        fun yOf(score: Float): Float =
+            plotBottom - (score - MIN_SCORE) / (MAX_SCORE - MIN_SCORE) * (plotBottom - plotTop)
         fun offsetOf(point: CurvePoint) = Offset(xOf(point.epoch), yOf(point.score.toFloat()))
 
-        GRID_SCORES.forEach { score ->
+        EDGE_GRID_SCORES.forEach { score ->
             val y = yOf(score)
             drawLine(gridColour, Offset(0f, y), Offset(size.width, y), GRID_WIDTH.toPx())
         }
+        val zeroY = yOf(0f)
+        drawLine(zeroColour, Offset(0f, zeroY), Offset(size.width, zeroY), ZERO_LINE_WIDTH.toPx())
         curve.nowFraction?.let { fraction ->
             val x = fraction * size.width
             drawLine(
@@ -383,16 +381,20 @@ private fun IndexCurve(
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(NOW_DASH_PX, NOW_DASH_PX)),
             )
         }
+        val lineBrush = splitAtZeroBrush(colours, zeroY, size.height)
+        val personalBrush = splitAtZeroBrush(personalColours, zeroY, size.height)
+        drawZeroFill(curve.segments, lineBrush, zeroY, ::offsetOf)
+        drawPersonalGap(curve.personalSegments, curve.points, personalBrush, ::offsetOf)
         drawScoreSegments(
             segments = curve.personalSegments,
-            colour = personalColour,
+            brush = personalBrush,
             radius = radius,
             offsetOf = ::offsetOf,
             dashed = true,
         )
         drawScoreSegments(
             segments = curve.segments,
-            colour = lineColour,
+            brush = lineBrush,
             radius = radius,
             offsetOf = ::offsetOf,
             dashed = false,
@@ -405,9 +407,66 @@ private fun IndexCurve(
     }
 }
 
+/** Provocation colour above the zero line, relief colour below, with a hard edge. */
+private fun splitAtZeroBrush(colours: IndexColours, zeroY: Float, height: Float): Brush {
+    val zero = zeroY / height
+    return Brush.verticalGradient(
+        0f to colours.provocationMark,
+        zero to colours.provocationMark,
+        zero to colours.relief,
+        1f to colours.relief,
+        startY = 0f,
+        endY = height,
+    )
+}
+
+/** Tints the area between each run of hours and the zero line. */
+private fun DrawScope.drawZeroFill(
+    segments: List<List<CurvePoint>>,
+    brush: Brush,
+    zeroY: Float,
+    offsetOf: (CurvePoint) -> Offset,
+) {
+    segments.filter { it.size > 1 }.forEach { segment ->
+        val path = Path().apply {
+            moveTo(offsetOf(segment.first()).x, zeroY)
+            segment.forEach { point ->
+                val next = offsetOf(point)
+                lineTo(next.x, next.y)
+            }
+            lineTo(offsetOf(segment.last()).x, zeroY)
+            close()
+        }
+        drawPath(path = path, brush = brush, alpha = CURVE_FILL_ALPHA)
+    }
+}
+
+/** Tints the area between the Personal curve and the Standard curve. */
+private fun DrawScope.drawPersonalGap(
+    personalSegments: List<List<CurvePoint>>,
+    standardPoints: List<CurvePoint>,
+    brush: Brush,
+    offsetOf: (CurvePoint) -> Offset,
+) {
+    val standardByEpoch = standardPoints.associateBy { it.epoch }
+    personalSegments.forEach { segment ->
+        val pairs = segment.mapNotNull { point ->
+            standardByEpoch[point.epoch]?.let { offsetOf(point) to offsetOf(it) }
+        }
+        if (pairs.size < 2) return@forEach
+        val path = Path().apply {
+            moveTo(pairs.first().first.x, pairs.first().first.y)
+            pairs.drop(1).forEach { (personal, _) -> lineTo(personal.x, personal.y) }
+            pairs.asReversed().forEach { (_, standard) -> lineTo(standard.x, standard.y) }
+            close()
+        }
+        drawPath(path = path, brush = brush, alpha = PERSONAL_FILL_ALPHA)
+    }
+}
+
 private fun DrawScope.drawScoreSegments(
     segments: List<List<CurvePoint>>,
-    colour: Color,
+    brush: Brush,
     radius: Float,
     offsetOf: (CurvePoint) -> Offset,
     dashed: Boolean,
@@ -419,7 +478,7 @@ private fun DrawScope.drawScoreSegments(
     }
     segments.forEach { segment ->
         if (segment.size == 1) {
-            drawCircle(colour, radius * 0.75f, offsetOf(segment.single()))
+            drawCircle(brush, radius * 0.75f, offsetOf(segment.single()))
             return@forEach
         }
         val path = Path().apply {
@@ -432,9 +491,9 @@ private fun DrawScope.drawScoreSegments(
         }
         drawPath(
             path = path,
-            color = colour,
+            brush = brush,
             style = Stroke(
-                width = LINE_WIDTH.toPx(),
+                width = (if (dashed) PERSONAL_LINE_WIDTH else LINE_WIDTH).toPx(),
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round,
                 pathEffect = dash,
@@ -492,10 +551,24 @@ private fun FiveDayCard(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = stringResource(R.string.outlook_five_day_heading),
-                style = MaterialTheme.typography.titleSmall,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.outlook_five_day_heading),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (days.any { it.personalRange != null }) {
+                    Text(
+                        text = stringResource(R.string.outlook_five_day_series_order),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -684,10 +757,7 @@ private fun DayRibbonCell(
             ) {
                 DayRibbon(
                     hourScores = day.hourScores,
-                    dayLow = day.range.low.toFloat(),
-                    dayHigh = day.range.high.toFloat(),
                     isPartial = day.range.isPartial,
-                    series = RibbonSeries.Standard,
                     modifier = Modifier
                         .width(RIBBON_PAIR_WIDTH)
                         .fillMaxHeight()
@@ -695,10 +765,8 @@ private fun DayRibbonCell(
                 )
                 DayRibbon(
                     hourScores = day.personalHourScores,
-                    dayLow = day.personalRange.low.toFloat(),
-                    dayHigh = day.personalRange.high.toFloat(),
                     isPartial = day.personalRange.isPartial,
-                    series = RibbonSeries.Personal,
+                    personal = true,
                     modifier = Modifier
                         .width(RIBBON_PAIR_WIDTH)
                         .fillMaxHeight()
@@ -708,10 +776,7 @@ private fun DayRibbonCell(
         } else {
             DayRibbon(
                 hourScores = day.hourScores,
-                dayLow = day.range.low.toFloat(),
-                dayHigh = day.range.high.toFloat(),
                 isPartial = day.range.isPartial,
-                series = RibbonSeries.Standard,
                 modifier = Modifier
                     .width(RIBBON_WIDTH)
                     .fillMaxHeight()
@@ -722,8 +787,8 @@ private fun DayRibbonCell(
 }
 
 /**
- * Standard high/low (teal) on top; Personal high/low (red) underneath when
- * calibration is active. Ribbons stay left Standard / right Personal below.
+ * Standard high/low on top; Personal high/low underneath when calibration is
+ * active. Each number is coloured by its own sign.
  */
 @Composable
 private fun HighLowLine(
@@ -732,19 +797,17 @@ private fun HighLowLine(
     personalHigh: BigDecimal? = null,
     personalLow: BigDecimal? = null,
 ) {
+    // Two signed values share a narrow column; label tracking would clip them.
+    val rangeStyle = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
-            text = stringResource(
-                R.string.outlook_day_range,
-                formatDisplayScore(high),
-                formatDisplayScore(low),
-            ),
-            style = MaterialTheme.typography.labelSmall,
+            text = signedRange(high, low),
+            style = rangeStyle,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             softWrap = false,
             textAlign = TextAlign.Center,
@@ -752,14 +815,10 @@ private fun HighLowLine(
         )
         if (personalHigh != null && personalLow != null) {
             Text(
-                text = stringResource(
-                    R.string.outlook_day_personal_range,
-                    formatDisplayScore(personalHigh),
-                    formatDisplayScore(personalLow),
-                ),
-                style = MaterialTheme.typography.labelSmall,
+                text = signedRange(personalHigh, personalLow, personal = true),
+                style = rangeStyle,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
                 textAlign = TextAlign.Center,
@@ -769,43 +828,33 @@ private fun HighLowLine(
     }
 }
 
+/** "high/low" with each number in its own side's colour. */
+@Composable
+private fun signedRange(
+    high: BigDecimal,
+    low: BigDecimal,
+    personal: Boolean = false,
+) = buildAnnotatedString {
+    withStyle(SpanStyle(color = indexScoreColour(high, personal))) { append(formatDisplayScore(high)) }
+    append("/")
+    withStyle(SpanStyle(color = indexScoreColour(low, personal))) { append(formatDisplayScore(low)) }
+}
+
 /**
  * Day column as a rounded rectangle: morning at the top, night at the bottom.
- * Fill colour follows the hourly index — lightest at the day's low, darkest at
- * the day's high — teal for Standard, red for Personal.
+ * Fill colour follows the hourly index, and the same score has the same colour
+ * on every day.
  */
 @Composable
 private fun DayRibbon(
     hourScores: List<BigDecimal>,
-    dayLow: Float,
-    dayHigh: Float,
     isPartial: Boolean,
-    series: RibbonSeries,
     modifier: Modifier = Modifier,
+    personal: Boolean = false,
 ) {
-    val darkTheme = LocalUseDarkTheme.current
-    val lowColour: Color
-    val highColour: Color
-    val strokeColour: Color
-    when (series) {
-        RibbonSeries.Standard -> {
-            lowColour = if (darkTheme) StandardRibbonLowDark else StandardRibbonLowLight
-            highColour = if (darkTheme) StandardRibbonHighDark else StandardRibbonHighLight
-            strokeColour = if (darkTheme) StandardRibbonStrokeDark else highColour
-        }
-        RibbonSeries.Personal -> {
-            lowColour = if (darkTheme) PersonalRibbonLowDark else PersonalRibbonLowLight
-            highColour = if (darkTheme) PersonalRibbonHighDark else PersonalRibbonHighLight
-            strokeColour = if (darkTheme) PersonalRibbonStrokeDark else highColour
-        }
-    }
-    val fillAlpha = if (isPartial) {
-        PARTIAL_RIBBON_ALPHA * 0.7f
-    } else if (darkTheme) {
-        0.78f
-    } else {
-        RIBBON_FILL_ALPHA
-    }
+    val colours = indexColours(personal)
+    val strokeColour = MaterialTheme.colorScheme.onSurfaceVariant
+    val fillAlpha = if (isPartial) PARTIAL_RIBBON_ALPHA else 1f
     val strokeAlpha = if (isPartial) PARTIAL_RIBBON_ALPHA + 0.2f else RIBBON_STROKE_ALPHA
     val dash = if (isPartial) PathEffect.dashPathEffect(floatArrayOf(6f, 5f)) else null
     Canvas(modifier = modifier.padding(vertical = RIBBON_VERTICAL_INSET)) {
@@ -816,19 +865,15 @@ private fun DayRibbon(
             sampleCount = RIBBON_SAMPLE_COUNT,
         )
         val fillBrush = ribbonScoreBrush(
-            scores = if (isFlatDay(scores)) listOf(scores.first()) else smoothed,
-            lowColour = lowColour.copy(alpha = fillAlpha),
-            highColour = highColour.copy(alpha = fillAlpha),
-            dayLow = dayLow,
-            dayHigh = dayHigh,
-            startY = 0f,
+            scores = smoothed,
+            colours = colours,
             endY = size.height,
         )
         val corner = CornerRadius(
             RIBBON_CORNER_RADIUS.toPx(),
             RIBBON_CORNER_RADIUS.toPx(),
         )
-        drawRoundRect(brush = fillBrush, cornerRadius = corner)
+        drawRoundRect(brush = fillBrush, cornerRadius = corner, alpha = fillAlpha)
         drawRoundRect(
             color = strokeColour.copy(alpha = strokeAlpha),
             cornerRadius = corner,
@@ -842,63 +887,26 @@ private fun DayRibbon(
     }
 }
 
-/** Vertical brush: lightest at [dayLow], darkest at [dayHigh]. */
-internal fun ribbonScoreBrush(
+/** Vertical brush with one [scoreRibbonColour] stop per sample; needs at least two. */
+private fun ribbonScoreBrush(
     scores: List<Float>,
-    lowColour: Color,
-    highColour: Color,
-    startY: Float,
+    colours: IndexColours,
     endY: Float,
-    dayLow: Float,
-    dayHigh: Float,
 ): Brush {
-    if (scores.isEmpty()) {
-        return Brush.verticalGradient(listOf(lowColour, lowColour), startY = startY, endY = endY)
-    }
-    if (scores.size == 1) {
-        val colour = scoreRibbonColour(
-            score = scores.first(),
-            lowColour = lowColour,
-            highColour = highColour,
-            dayLow = dayLow,
-            dayHigh = dayHigh,
-        )
-        return Brush.verticalGradient(listOf(colour, colour), startY = startY, endY = endY)
-    }
-    val last = (scores.size - 1).toFloat()
+    val last = scores.lastIndex.toFloat()
     val stops = Array(scores.size) { index ->
-        val fraction = index / last
-        fraction to scoreRibbonColour(
-            score = scores[index],
-            lowColour = lowColour,
-            highColour = highColour,
-            dayLow = dayLow,
-            dayHigh = dayHigh,
-        )
+        index / last to scoreRibbonColour(scores[index], colours)
     }
-    return Brush.verticalGradient(colorStops = stops, startY = startY, endY = endY)
+    return Brush.verticalGradient(colorStops = stops, startY = 0f, endY = endY)
 }
 
 /**
- * Maps an index score onto the day's low→high ribbon ends.
- *
- * [dayLow] is lightest; [dayHigh] is darkest. A flat day (equal ends) uses the
- * mid-tone so the rectangle still reads as a filled shape.
+ * Maps an index score onto the two-sided ramp: slate at zero, deepening to the
+ * relief colour below it and the provocation colour above it.
  */
-internal fun scoreRibbonColour(
-    score: Float,
-    lowColour: Color,
-    highColour: Color,
-    dayLow: Float = 0f,
-    dayHigh: Float = MAX_SCORE,
-): Color {
-    val span = dayHigh - dayLow
-    val t = if (span <= FLAT_SCORE_EPSILON) {
-        0.5f
-    } else {
-        ((score - dayLow) / span).coerceIn(0f, 1f)
-    }
-    return lerp(lowColour, highColour, t)
+internal fun scoreRibbonColour(score: Float, colours: IndexColours): Color {
+    val end = if (score < 0f) colours.relief else colours.provocationMark
+    return lerp(colours.steady, end, (abs(score) / RIBBON_FULL_COLOUR_SCORE).coerceAtMost(1f))
 }
 
 /**
@@ -960,16 +968,9 @@ private fun dayDescription(day: OutlookDay): String {
     )
 }
 
-/** One-decimal display for day high/low anchors. */
+/** Signed one-decimal display for highs and lows. */
 private fun formatDisplayScore(score: BigDecimal): String =
     TodayScoreBand.formatScore(score)
-
-/** True when every scored hour sits on the same index (high == low). */
-internal fun isFlatDay(scores: List<Float>): Boolean {
-    if (scores.isEmpty()) return true
-    val first = scores.first()
-    return scores.all { abs(it - first) <= FLAT_SCORE_EPSILON }
-}
 
 /**
  * Resamples hourly scores onto a fine grid, with cosine easing and a light
@@ -1031,8 +1032,8 @@ internal object SampleOutlookStates {
     private const val DAY_START_EPOCH = 1_794_286_800L // 2026-11-10T00:00-05:00
     private const val HOUR = 3_600L
     private val SAMPLE_SCORES = listOf(
-        "5.1", "5.0", "5.2", "5.3", "5.4", "5.3", null, null, null, null, null, null,
-        null, "5.8", "6.2", "6.6", "6.9", "6.8", "6.1", "5.6", "5.0", "4.6", "4.3", "4.5",
+        "0.1", "0.0", "0.2", "0.3", "0.4", "0.3", null, null, null, null, null, null,
+        null, "0.8", "1.2", "1.6", "1.9", "1.8", "1.1", "0.6", "0.0", "-0.4", "-0.7", "-0.5",
     )
 
     /** A 24-hour day with a seven-hour gap and one partial upcoming day. */
@@ -1048,8 +1049,8 @@ internal object SampleOutlookStates {
             }
         }
         val range = DayRange(
-            low = BigDecimal("4.3"),
-            high = BigDecimal("6.9"),
+            low = BigDecimal("-0.7"),
+            high = BigDecimal("1.9"),
             lowEpoch = DAY_START_EPOCH + 22 * HOUR,
             highEpoch = DAY_START_EPOCH + 16 * HOUR,
             lowTimeLabel = "22:00",
@@ -1077,43 +1078,43 @@ internal object SampleOutlookStates {
                     date = LocalDate.of(2026, 11, 11),
                     dayLabel = "Wed 11",
                     range = range.copy(status = DailyStatus.COMPLETE),
-                    startScore = BigDecimal("7.2"),
-                    endScore = BigDecimal("4.1"),
+                    startScore = BigDecimal("2.2"),
+                    endScore = BigDecimal("-0.9"),
                     hourScores = listOf(
-                        BigDecimal("7.2"), BigDecimal("6.8"), BigDecimal("6.1"),
-                        BigDecimal("5.4"), BigDecimal("5.0"), BigDecimal("4.8"),
-                        BigDecimal("4.5"), BigDecimal("4.1"),
+                        BigDecimal("2.2"), BigDecimal("1.8"), BigDecimal("1.1"),
+                        BigDecimal("0.4"), BigDecimal("0.0"), BigDecimal("-0.2"),
+                        BigDecimal("-0.5"), BigDecimal("-0.9"),
                     ),
                     personalRange = range.copy(
-                        high = BigDecimal("7.8"),
-                        low = BigDecimal("3.6"),
+                        high = BigDecimal("2.8"),
+                        low = BigDecimal("-1.4"),
                         status = DailyStatus.COMPLETE,
                     ),
                     personalHourScores = listOf(
-                        BigDecimal("7.8"), BigDecimal("7.2"), BigDecimal("6.4"),
-                        BigDecimal("5.5"), BigDecimal("4.8"), BigDecimal("4.2"),
-                        BigDecimal("3.9"), BigDecimal("3.6"),
+                        BigDecimal("2.8"), BigDecimal("2.2"), BigDecimal("1.4"),
+                        BigDecimal("0.5"), BigDecimal("-0.2"), BigDecimal("-0.8"),
+                        BigDecimal("-1.1"), BigDecimal("-1.4"),
                     ),
                 ),
                 OutlookDay(
                     date = LocalDate.of(2026, 11, 12),
                     dayLabel = "Thu 12",
                     range = range,
-                    startScore = BigDecimal("4.0"),
-                    endScore = BigDecimal("7.1"),
+                    startScore = BigDecimal("-1.0"),
+                    endScore = BigDecimal("2.1"),
                     hourScores = listOf(
-                        BigDecimal("4.0"), BigDecimal("4.2"), BigDecimal("4.8"),
-                        BigDecimal("5.5"), BigDecimal("6.2"), BigDecimal("6.8"),
-                        BigDecimal("7.1"),
+                        BigDecimal("-1.0"), BigDecimal("-0.8"), BigDecimal("-0.2"),
+                        BigDecimal("0.5"), BigDecimal("1.2"), BigDecimal("1.8"),
+                        BigDecimal("2.1"),
                     ),
                     personalRange = range.copy(
-                        high = BigDecimal("7.6"),
-                        low = BigDecimal("3.8"),
+                        high = BigDecimal("2.6"),
+                        low = BigDecimal("-1.2"),
                     ),
                     personalHourScores = listOf(
-                        BigDecimal("3.8"), BigDecimal("4.0"), BigDecimal("4.6"),
-                        BigDecimal("5.4"), BigDecimal("6.4"), BigDecimal("7.2"),
-                        BigDecimal("7.6"),
+                        BigDecimal("-1.2"), BigDecimal("-1.0"), BigDecimal("-0.4"),
+                        BigDecimal("0.4"), BigDecimal("1.4"), BigDecimal("2.2"),
+                        BigDecimal("2.6"),
                     ),
                 ),
                 OutlookDay(
@@ -1125,44 +1126,44 @@ internal object SampleOutlookStates {
                     date = LocalDate.of(2026, 11, 14),
                     dayLabel = "Sat 14",
                     range = range.copy(status = DailyStatus.COMPLETE),
-                    startScore = BigDecimal("8.0"),
-                    endScore = BigDecimal("3.2"),
+                    startScore = BigDecimal("3.0"),
+                    endScore = BigDecimal("-1.8"),
                     hourScores = listOf(
-                        BigDecimal("8.0"), BigDecimal("7.5"), BigDecimal("5.2"),
-                        BigDecimal("4.0"), BigDecimal("3.6"), BigDecimal("3.4"),
-                        BigDecimal("3.2"),
+                        BigDecimal("3.0"), BigDecimal("2.5"), BigDecimal("0.2"),
+                        BigDecimal("-1.0"), BigDecimal("-1.4"), BigDecimal("-1.6"),
+                        BigDecimal("-1.8"),
                     ),
                     personalRange = range.copy(
-                        high = BigDecimal("8.5"),
-                        low = BigDecimal("2.8"),
+                        high = BigDecimal("3.5"),
+                        low = BigDecimal("-2.2"),
                         status = DailyStatus.COMPLETE,
                     ),
                     personalHourScores = listOf(
-                        BigDecimal("8.5"), BigDecimal("7.8"), BigDecimal("5.0"),
-                        BigDecimal("3.8"), BigDecimal("3.2"), BigDecimal("3.0"),
-                        BigDecimal("2.8"),
+                        BigDecimal("3.5"), BigDecimal("2.8"), BigDecimal("0.0"),
+                        BigDecimal("-1.2"), BigDecimal("-1.8"), BigDecimal("-2.0"),
+                        BigDecimal("-2.2"),
                     ),
                 ),
                 OutlookDay(
                     date = LocalDate.of(2026, 11, 15),
                     dayLabel = "Sun 15",
                     range = range.copy(status = DailyStatus.COMPLETE),
-                    startScore = BigDecimal("5.0"),
-                    endScore = BigDecimal("6.1"),
+                    startScore = BigDecimal("0.0"),
+                    endScore = BigDecimal("1.1"),
                     hourScores = listOf(
-                        BigDecimal("5.0"), BigDecimal("5.2"), BigDecimal("5.4"),
-                        BigDecimal("5.6"), BigDecimal("5.8"), BigDecimal("6.0"),
-                        BigDecimal("6.1"),
+                        BigDecimal("0.0"), BigDecimal("0.2"), BigDecimal("0.4"),
+                        BigDecimal("0.6"), BigDecimal("0.8"), BigDecimal("1.0"),
+                        BigDecimal("1.1"),
                     ),
                     personalRange = range.copy(
-                        high = BigDecimal("6.4"),
-                        low = BigDecimal("4.7"),
+                        high = BigDecimal("1.4"),
+                        low = BigDecimal("-0.3"),
                         status = DailyStatus.COMPLETE,
                     ),
                     personalHourScores = listOf(
-                        BigDecimal("4.7"), BigDecimal("5.0"), BigDecimal("5.3"),
-                        BigDecimal("5.6"), BigDecimal("5.9"), BigDecimal("6.2"),
-                        BigDecimal("6.4"),
+                        BigDecimal("-0.3"), BigDecimal("0.0"), BigDecimal("0.3"),
+                        BigDecimal("0.6"), BigDecimal("0.9"), BigDecimal("1.2"),
+                        BigDecimal("1.4"),
                     ),
                 )
             ),

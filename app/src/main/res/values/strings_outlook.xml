@@ -13,14 +13,12 @@
 
     <!-- Five-day high/low beside morning→night lava ribbon (index, not temperature) -->
     <string name="outlook_five_day_heading">Five-day index</string>
+    <string name="outlook_five_day_series_order">Standard first, then Personal</string>
     <string name="outlook_five_day_caption">High and low for the day. Shape is morning to night.</string>
     <string name="outlook_tick_morning">6am</string>
     <string name="outlook_tick_noon">12pm</string>
     <string name="outlook_tick_evening">6pm</string>
     <string name="outlook_day_unknown">?</string>
-    <string name="outlook_day_range">%1$s/%2$s</string>
-    <!-- Same shape as Standard; colour (amber) marks Personal on the right. -->
-    <string name="outlook_day_personal_range">%1$s/%2$s</string>
     <string name="outlook_day_no_index">No index</string>
     <string name="outlook_day_content_description">%1$s: high %2$s, low %3$s.</string>
     <string name="outlook_day_personal_content_description"> Personal high %1$s, low %2$s.</string>

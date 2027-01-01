@@ -52,7 +52,7 @@ internal sealed interface TodayUiState {
     data class Available(
         override val location: String,
         override val lastUpdatedLabel: String,
-        /** Shared Weather hourly `indexScore` (1 dp, 0–10). Shown without a "/10" suffix. */
+        /** Shared Weather hourly `indexScore` (1 dp, −5..+5). */
         val score: BigDecimal,
         val freshness: ForecastFreshness,
         /**
