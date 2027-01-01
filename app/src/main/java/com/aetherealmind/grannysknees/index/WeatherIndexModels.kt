@@ -5,7 +5,7 @@ import java.math.BigDecimal
 /**
  * Data model for the **experimental** `index-v1` Arthritis Index scorer.
  *
- * The Arthritis Index is a playful, research-informed 0-10 "joint-weather"
+ * The Arthritis Index is a playful, research-informed -5 to +5 "joint-weather"
  * indicator derived from public weather forecasts. It is **not medical advice,
  * not a diagnosis, and not a clinically validated prediction** — it only
  * expresses a heuristic signal about how provocative the forecast weather might

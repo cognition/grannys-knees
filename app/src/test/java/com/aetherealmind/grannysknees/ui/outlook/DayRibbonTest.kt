@@ -1,70 +1,24 @@
 package com.aetherealmind.grannysknees.ui.outlook
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import com.aetherealmind.grannysknees.ui.theme.IndexColoursDark
+import com.aetherealmind.grannysknees.ui.theme.IndexColoursLight
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Day ribbon colouring: rectangles keep a day-relative vertical gradient.
+ * Day ribbon colouring: one two-sided ramp shared by every day.
  */
 class DayRibbonTest {
     @Test
-    fun `day high is darkest and day low is lightest`() {
-        val pale = Color(0xFFB5DEE3)
-        val deep = Color(0xFF0A5A62)
-        val dayLow = 3f
-        val dayHigh = 7f
-        val atLow = scoreRibbonColour(
-            score = dayLow,
-            lowColour = pale,
-            highColour = deep,
-            dayLow = dayLow,
-            dayHigh = dayHigh,
-        )
-        val atHigh = scoreRibbonColour(
-            score = dayHigh,
-            lowColour = pale,
-            highColour = deep,
-            dayLow = dayLow,
-            dayHigh = dayHigh,
-        )
-        val mid = scoreRibbonColour(
-            score = 5f,
-            lowColour = pale,
-            highColour = deep,
-            dayLow = dayLow,
-            dayHigh = dayHigh,
-        )
-
-        assertEquals(pale, atLow)
-        assertEquals(deep, atHigh)
-        assertTrue(atHigh.luminance() < mid.luminance())
-        assertTrue(mid.luminance() < atLow.luminance())
-    }
-
-    @Test
-    fun `flat day uses the mid-tone between light and dark`() {
-        val pale = Color(0xFFB5DEE3)
-        val deep = Color(0xFF0A5A62)
-        val flat = scoreRibbonColour(
-            score = 6f,
-            lowColour = pale,
-            highColour = deep,
-            dayLow = 6f,
-            dayHigh = 6f,
-        )
-
-        assertTrue(flat.luminance() < pale.luminance())
-        assertTrue(flat.luminance() > deep.luminance())
-    }
-
-    @Test
-    fun `flat day when every hour shares the same score`() {
-        assertTrue(isFlatDay(listOf(5f, 5f, 5f)))
-        assertFalse(isFlatDay(listOf(5f, 5.2f, 4f)))
+    fun `ribbon is slate at zero and takes each side's colour away from it`() {
+        listOf(IndexColoursLight, IndexColoursDark).forEach { colours ->
+            assertEquals(colours.steady, scoreRibbonColour(0f, colours))
+            assertEquals(colours.relief, scoreRibbonColour(-5f, colours))
+            assertEquals(colours.provocation, scoreRibbonColour(5f, colours))
+            assertNotEquals(scoreRibbonColour(-1f, colours), scoreRibbonColour(1f, colours))
+        }
     }
 
     @Test

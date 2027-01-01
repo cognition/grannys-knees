@@ -12,7 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.io.InputStream
 
 /**
- * Parsed Granny Says bands keyed by weather-index score 1–10.
+ * Parsed Granny Says bands keyed 1–10, as the packaged list is written.
  *
  * Loads every packaged list: `grannySays`, `additionalSayings`,
  * `freeSpeechSayings`, plus ranged `bonusSayings` and `wildcards`.
@@ -29,7 +29,25 @@ internal class GrannySaysCatalog(
         return bands[index].orEmpty()
     }
 
+    /**
+     * Sayings for a −5..+5 weather [index]; 0 lands on band 5.
+     *
+     * Lines that quote a 1–10 score are left out, since they would contradict
+     * the number on screen.
+     */
+    fun sayingsForIndex(index: Int): List<GrannySaying> =
+        sayingsForScore(index + INDEX_TO_BAND_OFFSET)
+            .filterNot { saying -> QUOTES_TEN_POINT_SCORE.containsMatchIn(saying.text) }
+
     companion object {
+        private const val INDEX_TO_BAND_OFFSET: Int = 5
+        private val QUOTES_TEN_POINT_SCORE =
+            Regex(
+                "out of ten|up the scale|(standard|personalized) says|knees are at ten|" +
+                    "^(three\\?|four is|five means|six asks)",
+                RegexOption.IGNORE_CASE,
+            )
+
         private const val MIN_SCORE: Int = 0
         private const val MAX_SCORE: Int = 10
 

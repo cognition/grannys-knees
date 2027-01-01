@@ -67,6 +67,38 @@ class GrannySaysCatalogTest {
     }
 
     @Test
+    fun `every index has sayings and none quote a ten-point score`() {
+        (-5..5).forEach { index ->
+            val sayings = catalog.sayingsForIndex(index)
+            assertTrue("index $index", sayings.size >= 50)
+            assertTrue(
+                "index $index",
+                sayings.none { saying ->
+                    saying.text.contains("out of ten", ignoreCase = true) ||
+                        saying.expectedPersonalScore != null
+                },
+            )
+        }
+    }
+
+    @Test
+    fun `lines that name an old score without saying out of ten are left out`() {
+        val oldScoreLines = listOf(
+            "Three? Hardly worth",
+            "Four is manageable.",
+            "Five means listen",
+            "Six asks for patience",
+            "my knees are at ten.",
+        )
+        val packaged = (1..10).flatMap { catalog.sayingsForScore(it) }.map { it.text }
+        val drawn = (-5..5).flatMap { catalog.sayingsForIndex(it) }.map { it.text }
+        oldScoreLines.forEach { line ->
+            assertTrue(line, packaged.any { line in it })
+            assertTrue(line, drawn.none { line in it })
+        }
+    }
+
+    @Test
     fun `winter wording is tagged as seasonal`() {
         assertTrue(
             catalog.sayingsForScore(6).any {

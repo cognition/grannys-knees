@@ -12,12 +12,12 @@ class TodayUiStateTest {
         val state = TodayUiState.Available(
             location = "Toronto, ON",
             lastUpdatedLabel = "today at 8:45 AM",
-            score = BigDecimal("7.0"),
+            score = BigDecimal("3.0"),
             freshness = ForecastFreshness.Fresh,
         )
 
         assertEquals(TodayScoreBand.Rough, state.band)
-        assertEquals("7.0", state.scoreLabel)
+        assertEquals("+3.0", state.scoreLabel)
     }
 
     @Test

@@ -16,23 +16,75 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 /** Whether the active Material scheme is the soft-navy dark palette. */
 internal val LocalUseDarkTheme = staticCompositionLocalOf { false }
 
 /**
- * Personal ("Yours") index colour — warm amber, distinct from teal Weather.
- * Used for the personal curve and for score numbers when calibration is custom.
+ * Two-sided index colours: teal below zero, rust above, slate at zero.
+ *
+ * Personal swaps in its own pair, amber above and blue below, so the two series
+ * stay apart while warm still means provocation and cool still means relief.
+ * [provocationMark] is for lines and bars, which can be brighter than text.
  */
-private val PersonalIndexLight = Color(0xFFC9782D)
-private val PersonalIndexDark = Color(0xFFFFC56E)
+internal data class IndexColours(
+    val relief: Color,
+    val onRelief: Color,
+    val steady: Color,
+    val provocation: Color,
+    val onProvocation: Color,
+    val provocationWell: Color,
+    val provocationMark: Color = provocation,
+)
 
-/** Amber used for the personal index line and personalised score numerals. */
+internal val IndexColoursLight = IndexColours(
+    relief = Color(0xFF0A646D),
+    onRelief = BrandColours.CoolPaper,
+    steady = Color(0xFFE1E6E8),
+    provocation = Color(0xFFA83E1F),
+    onProvocation = BrandColours.CoolPaper,
+    provocationWell = BrandColours.RoughWell,
+)
+
+internal val IndexColoursDark = IndexColours(
+    relief = BrandColours.MintTeal,
+    onRelief = BrandColours.MintOn,
+    steady = Color(0xFF3A4A61),
+    provocation = Color(0xFFFF9E80),
+    onProvocation = Color(0xFF3A1610),
+    provocationWell = BrandColours.RoughNightWell,
+)
+
+internal val PersonalIndexColoursLight = IndexColoursLight.copy(
+    relief = Color(0xFF1D4FB8),
+    provocation = Color(0xFF855200),
+    provocationMark = Color(0xFFC98200),
+)
+
+internal val PersonalIndexColoursDark = IndexColoursDark.copy(
+    relief = Color(0xFF9DBBFF),
+    provocation = Color(0xFFFFD54F),
+    provocationMark = Color(0xFFFFD54F),
+)
+
 @Composable
-internal fun personalIndexColour(): Color {
-    return if (LocalUseDarkTheme.current) PersonalIndexDark else PersonalIndexLight
-}
+internal fun indexColours(personal: Boolean = false): IndexColours =
+    if (LocalUseDarkTheme.current) {
+        if (personal) PersonalIndexColoursDark else IndexColoursDark
+    } else {
+        if (personal) PersonalIndexColoursLight else IndexColoursLight
+    }
 
+/** Text colour for a score, by the sign it is displayed with. */
+@Composable
+internal fun indexScoreColour(score: BigDecimal, personal: Boolean = false): Color =
+    when (score.setScale(1, RoundingMode.HALF_UP).signum()) {
+        1 -> indexColours(personal).provocation
+        -1 -> indexColours(personal).relief
+        else -> MaterialTheme.colorScheme.onSurface
+    }
 
 /**
  * Locked lake-teal / soft-navy brand colours (design DE-01).

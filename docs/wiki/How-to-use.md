@@ -11,12 +11,12 @@ You can also choose **Use this phone's location**. This is optional. The app req
 The Today screen shows:
 
 - the selected city and its local time;
-- the current weather-index value and a short band such as Mild or Rough;
+- the current weather-index value, from −5 (easing) through 0 (steady) to +5, and a short band such as Steady or Rough;
 - when the forecast was fetched;
 - the scored hours remaining in the local day; and
 - the next five local days' low and high index values.
 
-The main display rounds the calculated value to a whole number. The charts and daily ranges retain one decimal place.
+Values are shown to one decimal place. The band uses the nearest whole number.
 
 An empty part of a curve means the hour could not be scored. It is not a zero. If the forecast is missing, too old, incomplete, or unavailable offline, the app explains that state instead of inventing a value.
 

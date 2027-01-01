@@ -13,12 +13,13 @@ import java.time.format.DateTimeFormatter
  *
  * Scores how conditions are *changing* (temperature / humidity / feels-like gap
  * slopes over four hours, plus the 12-hour pressure change), not absolute
- * levels. Maths match `scripts/slope_index.py`. Not medical advice.
+ * levels. Scores run from -5 (easing) through 0 (steady) to +5 (provocative).
+ * Maths match `scripts/slope_index.py`. Not medical advice.
  */
 object WeatherIndexScorer {
 
-    const val CONTRACT_VERSION: String = "slope-index/1.0.0"
-    const val INDEX_VERSION: String = "index-slope-v1"
+    const val CONTRACT_VERSION: String = "slope-index/2.0.0"
+    const val INDEX_VERSION: String = "index-slope-v2"
 
     /** Reported tie-break rule for daily low/high. */
     const val TIE_BREAK: String = "earliest epoch"
@@ -29,7 +30,7 @@ object WeatherIndexScorer {
      */
     const val ENABLE_ACCEL_EXPERIMENT: Boolean = false
 
-    private const val PERSONAL_INDEX_VERSION: String = "index-slope-v1-personal"
+    private const val PERSONAL_INDEX_VERSION: String = "index-slope-v2-personal"
     private const val HOUR_SECONDS: Long = 3_600L
     private const val SLOPE_POINTS: Int = 4
     private const val PRESSURE_POINTS: Int = 13
@@ -48,7 +49,6 @@ object WeatherIndexScorer {
         "12-hour pressure endpoints unavailable (missing t-12h or now sample)"
 
     private val MC = MathContext.DECIMAL128
-    private val TWO = BigDecimal("2")
 
     private val LOCAL_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssxxx")
     private val UTC_FORMAT =
@@ -143,22 +143,13 @@ object WeatherIndexScorer {
     /**
      * Scales one signed contribution by an influence multiplier.
      *
-     * Positive contributions (toward discomfort) are multiplied by [sensitivity].
-     * Negative (relief) contributions are multiplied by `2 − sensitivity`.
+     * Discomfort and relief scale alike, so a stronger influence reaches further
+     * in both directions.
      */
     internal fun scaleContribution(
         contribution: BigDecimal,
         sensitivity: BigDecimal,
-    ): BigDecimal {
-        val sign = contribution.signum()
-        if (sign == 0) return BigDecimal.ZERO
-        return if (sign > 0) {
-            contribution.multiply(sensitivity, MC)
-        } else {
-            val reliefFactor = TWO.subtract(sensitivity, MC)
-            contribution.multiply(reliefFactor, MC)
-        }
-    }
+    ): BigDecimal = contribution.multiply(sensitivity, MC)
 
     private fun scaleTerm(contribution: Double, sensitivity: BigDecimal): Double =
         scaleContribution(BigDecimal.valueOf(contribution), sensitivity).toDouble()
@@ -173,10 +164,11 @@ object WeatherIndexScorer {
     ): Double {
         val pressureTerm = scaleTerm(-config.pressureW * dP12, sensitivities.pressure)
         val coolTerm = scaleTerm(config.coolW * maxOf(0.0, -mT), sensitivities.temperature)
-        val warmTerm = scaleTerm(config.warmW * maxOf(0.0, mT), sensitivities.temperature)
+        val warmTerm = scaleTerm(-config.warmW * maxOf(0.0, mT), sensitivities.temperature)
         val humidTerm = scaleTerm(config.humidW * mH, sensitivities.humidity)
         val gapTerm = clamp(config.gapW * g, -config.gapClamp, config.gapClamp)
-        val raw = config.baseline + pressureTerm + coolTerm + warmTerm + humidTerm + gapTerm
+        val partials = pressureTerm + coolTerm + warmTerm + humidTerm + gapTerm
+        val raw = config.baseline + config.reach * partials
         return clamp(raw, config.lo, config.hi)
     }
 

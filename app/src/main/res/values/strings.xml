@@ -11,15 +11,15 @@
     <string name="today_index_personal_content_description">Knee-weather index %1$s, personal %2$s: %3$s</string>
 
     <!-- Index bands (match the weather/index contract) -->
-    <string name="today_band_calm">Calm</string>
-    <string name="today_band_mild">Mild</string>
+    <string name="today_band_easing">Easing</string>
+    <string name="today_band_steady">Steady</string>
     <string name="today_band_noticeable">Noticeable</string>
     <string name="today_band_rough">Rough</string>
     <string name="today_band_stormy">Stormy</string>
 
     <!-- Playful, non-clinical captions per band -->
-    <string name="today_caption_calm">Smooth sailing for the joints today.</string>
-    <string name="today_caption_mild">A little something in the air.</string>
+    <string name="today_caption_easing">The weather is easing off.</string>
+    <string name="today_caption_steady">Not much changing in the air.</string>
     <string name="today_caption_noticeable">The knees might have a few opinions.</string>
     <string name="today_caption_rough">Creaky-weather afoot — go gently.</string>
     <string name="today_caption_stormy">Granny says: mind the stairs today.</string>

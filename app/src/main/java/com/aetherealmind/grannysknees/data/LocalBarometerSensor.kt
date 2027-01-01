@@ -22,6 +22,8 @@ internal class LocalBarometerSensor(
 
     fun start() {
         val pressureSensor = sensor ?: return
+        // The phone may have changed height while stopped; do not blend the two.
+        smoothedPressure = null
         manager.registerListener(this, pressureSensor, SensorManager.SENSOR_DELAY_NORMAL)
     }
 

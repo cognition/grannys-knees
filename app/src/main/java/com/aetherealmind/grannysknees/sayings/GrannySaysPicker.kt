@@ -20,7 +20,7 @@ internal class GrannySaysPicker(
     constructor(
         catalog: GrannySaysCatalog,
         random: Random = Random.Default,
-    ) : this(catalog::sayingsForScore, random)
+    ) : this(catalog::sayingsForIndex, random)
 
     /** Number of refreshes since the current score was set. Zero on first show. */
     var refreshIndex: Int = 0

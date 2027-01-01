@@ -24,7 +24,7 @@ From [`CachePolicy`](../../app/src/main/java/com/aetherealmind/grannysknees/data
    `pressure-trend-boundary`, `dst-fall-back`, `dst-spring-forward`. See
    [`docs/contracts/fixtures/README.md`](../contracts/fixtures/README.md).
 4. Anti–false-green: for EXPIRED and INVALID_HOUR, assert the UI state is
-   `Unavailable` (or equivalent copy), **not** merely that a score is in 0–10.
+   `Unavailable` (or equivalent copy), **not** merely that a score is in −5..+5.
 
 ## Live pulls (L3 / L4)
 

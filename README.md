@@ -8,7 +8,7 @@ Read the [Privacy Policy](PRIVACY-POLICY.md).
 
 QA: [expectation catalogue](docs/qa/expectation-catalogue.md), [acceptance matrix](docs/qa/acceptance-matrix.md), [fixture freshness](docs/qa/fixture-freshness.md).
 
-Granny's Knees turns the hourly forecast into an experimental 0–10 index. A higher number means less comfortable weather in the model. It is not a measurement of your pain, and it does not say the weather caused a flare.
+Granny's Knees turns the hourly forecast into an experimental index from −5 to +5. Zero is steady weather, plus means less comfortable weather in the model, and minus means the weather is easing. It is not a measurement of your pain, and it does not say the weather caused a flare.
 
 The evidence that weather and joint symptoms line up is mixed. Correlation is not causation. Your joints may disagree with the number.
 
@@ -20,7 +20,7 @@ Pick a Canadian city. The forecast for that city stays on the phone, and you can
 
 Today shows:
 
-- The current index, from 0 to 10, with a short band such as Mild or Rough.
+- The current index, from −5 to +5, with a short band such as Steady or Rough.
 - The rest of the local day. Hours that cannot be scored are left blank. They are never filled in as zero.
 - The next five days as a low and a high, the way a forecast shows a temperature range.
 

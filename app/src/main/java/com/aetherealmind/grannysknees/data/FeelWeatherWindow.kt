@@ -13,8 +13,12 @@ internal object FeelWeatherWindow {
     /** Hours included on each side of the report time. */
     val HALF_WINDOW: Duration = Duration.ofHours(3)
 
+    /** Puts the −5..+5 index on the 0–10 rating scale that Feel compares it with. */
+    const val RATING_SCALE_OFFSET: Double = 5.0
+
     /**
-     * Mean AVAILABLE index in [T−3h, T+3h] plus nearest-hour slope drivers.
+     * Mean AVAILABLE index in [T−3h, T+3h], on the 0–10 rating scale, plus
+     * nearest-hour slope drivers.
      *
      * Pressure uses the 12 h net change ([HourIndex.pressureTrend3hHpa] / dP12).
      * Humidity and temperature use the four-hour slopes on [HourIndex.subScores].
@@ -34,7 +38,7 @@ internal object FeelWeatherWindow {
         val windowMean = if (inWindow.isEmpty()) {
             null
         } else {
-            inWindow.map { it.indexScore!!.toDouble() }.average()
+            inWindow.map { it.indexScore!!.toDouble() }.average() + RATING_SCALE_OFFSET
         }
         val nearest = hours
             .filter { it.status == HourStatus.AVAILABLE }
