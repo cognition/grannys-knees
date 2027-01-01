@@ -41,6 +41,7 @@ internal class ForecastRepository(
     private val fetchStampStore: DailyFetchStampStore? = null,
     private val sensitivityStore: SensitivityProfileStore? = null,
     private val localPressureStore: LocalPressureStore? = null,
+    private val localPressureBaselineStore: LocalPressureBaselineStore? = null,
     private val feelCalibrationStore: FeelCalibrationStore? = null,
     private val locationLabel: String = DefaultLocation.LABEL,
     private val latitude: Double = DefaultLocation.LATITUDE,
@@ -278,14 +279,19 @@ internal class ForecastRepository(
         forecast: com.aetherealmind.grannysknees.weather.HourlyForecast,
         referenceNow: Instant,
     ) = if (sensitivityStore?.readLocalPressureEnabled() == true) {
-        val blended = LocalPressureBlend.pressureForCurrentHour(
+        val baseline = localPressureBaselineStore?.read()
+        val refined = LocalPressureBlend.evaluate(
             forecast = forecast,
             reading = localPressureStore?.read(),
+            baseline = baseline,
             now = referenceNow,
         )
+        if (refined != null && refined.baseline != baseline) {
+            localPressureBaselineStore?.write(refined.baseline)
+        }
         WeatherToScoringAdapter.toScoringRequest(
             forecast = forecast,
-            localPressureHpa = blended,
+            localPressureHpa = refined?.pressureHpa,
             referenceNow = referenceNow,
         )
     } else {
